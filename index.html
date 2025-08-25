@@ -1,1 +1,534 @@
-<h1>El mejor año de nuestras vidas es el 2025</h1>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard de Evidencias · Scrum + DevOps + Proyectos</title>
+  <style>
+    :root{
+      --bg:#0f172a;/* slate-900 */
+      --panel:#111827;/* gray-900 */
+      --muted:#334155;/* slate-700 */
+      --text:#e5e7eb;/* gray-200 */
+      --accent:#22c55e;/* green-500 */
+      --accent-2:#3b82f6;/* blue-500 */
+      --warn:#f59e0b;/* amber-500 */
+      --danger:#ef4444;/* red-500 */
+      --chip:#1f2937;/* gray-800 */
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#0b1227);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial}
+    a{color:var(--accent-2);text-decoration:none}
+    a:hover{text-decoration:underline}
+    .container{max-width:1200px;margin:0 auto;padding:24px}
+    header{display:flex;gap:16px;align-items:center;justify-content:space-between;margin-bottom:16px}
+    h1{font-size:clamp(20px,3vw,28px);margin:0}
+    .subtitle{opacity:.8}
+    .toolbar{display:flex;flex-wrap:wrap;gap:8px}
+    .btn{background:#1f2937;border:1px solid #2b3345;color:var(--text);padding:10px 14px;border-radius:12px;cursor:pointer;transition:.2s}
+    .btn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+    .btn.primary{background:var(--accent-2);border-color:transparent;color:white}
+    .btn.success{background:var(--accent);color:black;border:none}
+    .btn.warn{background:var(--warn);color:black;border:none}
+    .btn.danger{background:var(--danger);color:white;border:none}
+    .grid{display:grid;grid-template-columns:280px 1fr;gap:16px}
+    .panel{background:var(--panel);border:1px solid #1f2740;border-radius:16px;padding:16px}
+    .panel h2{margin:0 0 8px;font-size:18px}
+    .panel .muted{color:#cbd5e1;opacity:.8;font-size:14px}
+
+    /* Project card */
+    .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+    .card{background:#0e152b;border:1px solid #1c2442;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+    .card header{display:flex;justify-content:space-between;align-items:center;margin:0}
+    .title{font-weight:600}
+    .chips{display:flex;flex-wrap:wrap;gap:6px}
+    .chip{background:var(--chip);border:1px solid #2a355e;color:#cbd5e1;padding:4px 8px;border-radius:999px;font-size:12px}
+    .progress{height:8px;background:#1a2342;border-radius:8px;overflow:hidden}
+    .progress>span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#16a34a);width:0%}
+    .links{display:flex;flex-wrap:wrap;gap:8px}
+    .links a{padding:6px 10px;background:#121b36;border:1px solid #243055;border-radius:10px}
+    .status{font-size:12px;padding:4px 8px;border-radius:999px;border:1px solid #2b3345;background:#121b36}
+    .status.done{background:#052e16;border-color:#0f5132;color:#86efac}
+    .status.wip{background:#332600;border-color:#6b4c00;color:#fde68a}
+    .status.todo{background:#2b1a1a;border-color:#5b2121;color:#fecaca}
+
+    /* Forms */
+    .form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .form .full{grid-column:1/-1}
+    label{display:block;font-size:12px;opacity:.85;margin-bottom:6px}
+    input,select,textarea{width:100%;background:#0d1430;border:1px solid #243055;color:#e5e7eb;border-radius:10px;padding:10px}
+    textarea{min-height:80px}
+
+    .checklist{display:grid;gap:8px}
+    .check{display:flex;align-items:flex-start;gap:10px;background:#0b1227;border:1px solid #222a45;padding:10px;border-radius:10px}
+    .check input{margin-top:3px}
+
+    .footer-note{opacity:.7;font-size:12px;margin-top:10px}
+    .small{font-size:12px;opacity:.8}
+    .right{margin-left:auto}
+
+    .searchbar{display:flex;gap:8px}
+
+    @media (max-width:900px){
+      .grid{grid-template-columns:1fr;}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Dashboard de Evidencias · Scrum · DevOps · Cloud · Full‑Stack</h1>
+        <div class="subtitle">Control central de proyectos, sprints, CI/CD y despliegues. Persistencia local (LocalStorage) + exportación JSON.</div>
+      </div>
+      <div class="toolbar">
+        <button class="btn primary" id="btnAdd">➕ Nuevo Proyecto</button>
+        <button class="btn" id="btnExport">⤴️ Exportar JSON</button>
+        <label class="btn" for="fileImport" style="cursor:pointer">⤵️ Importar JSON</label>
+        <input id="fileImport" type="file" accept="application/json" style="display:none" />
+        <button class="btn" id="btnPrint">🖨️ Imprimir/Guardar PDF</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- Lateral izquierdo -->
+      <aside class="panel">
+        <h2>Filtros / Accesos rápidos</h2>
+        <div class="searchbar">
+          <input id="search" placeholder="Buscar por nombre, stack o etiqueta…" />
+          <select id="filterStatus">
+            <option value="">Estado: Todos</option>
+            <option value="todo">Por empezar</option>
+            <option value="wip">En progreso</option>
+            <option value="done">Completado</option>
+          </select>
+        </div>
+        <div style="height:8px"></div>
+        <div class="checklist small">
+          <div class="muted">Links globales (edítalos y quedan guardados):</div>
+          <label>GitHub Org/Perfil<input id="glGithub" placeholder="https://github.com/tu-perfil"/></label>
+          <label>Trello<input id="glTrello" placeholder="https://trello.com/b/..."/></label>
+          <label>GitHub Projects<input id="glGHProjects" placeholder="https://github.com/users/.../projects/..."/></label>
+          <label>Jira<input id="glJira" placeholder="https://tu-org.atlassian.net"/></label>
+          <label>ZenHub<input id="glZenhub" placeholder="https://app.zenhub.com/..."/></label>
+          <label>MongoDB Atlas<input id="glAtlas" placeholder="https://cloud.mongodb.com"/></label>
+        </div>
+        <div class="footer-note">Consejo: agrega este dashboard al README principal de tu repositorio raíz como evidencia.</div>
+      </aside>
+
+      <!-- Principal: listado de proyectos -->
+      <main class="panel">
+        <h2>Proyectos</h2>
+        <div class="muted">Crea un proyecto por stack/lenguaje. Cada tarjeta incluye checklist Scrum/DevOps y links de evidencias (repos, boards y despliegues).</div>
+        <div class="cards" id="cards"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal Crear/Editar Proyecto -->
+  <dialog id="modal" style="border:none;border-radius:16px;max-width:860px;width:92%;background:var(--panel);color:var(--text);padding:0">
+    <form id="projectForm" class="form" method="dialog" style="padding:16px">
+      <h3 class="full" style="margin:0 0 8px">📦 Proyecto</h3>
+      <input type="hidden" id="projId" />
+      <div>
+        <label>Nombre del proyecto
+          <input id="projName" required placeholder="CRUD Empleados · Java + MySQL" />
+        </label>
+      </div>
+      <div>
+        <label>Stack / Lenguaje principal
+          <select id="projStack">
+            <option>Java</option>
+            <option>JavaEE / Spring Boot</option>
+            <option>JavaScript (Vanilla)</option>
+            <option>Node.js / Express</option>
+            <option>Python / Flask</option>
+            <option>Python / Django</option>
+            <option>Python / FastAPI</option>
+            <option>PHP (puro)</option>
+            <option>PHP / Laravel</option>
+            <option>C++</option>
+            <option>Frontend (HTML/CSS/JS)</option>
+          </select>
+        </label>
+      </div>
+      <div>
+        <label>Base de datos
+          <select id="projDB">
+            <option>MySQL</option>
+            <option>PostgreSQL</option>
+            <option>MongoDB</option>
+            <option>SQLite</option>
+            <option>Otra/No aplica</option>
+          </select>
+        </label>
+      </div>
+      <div>
+        <label>Proveedor Cloud
+          <select id="projCloud">
+            <option>AWS Free Tier</option>
+            <option>GCP Free</option>
+            <option>Azure Free</option>
+            <option>Vercel</option>
+            <option>Netlify</option>
+            <option>GitHub Pages</option>
+            <option>Heroku (free alt.)</option>
+            <option>Otro/Local</option>
+          </select>
+        </label>
+      </div>
+      <div class="full">
+        <label>Etiquetas (separadas por coma)
+          <input id="projTags" placeholder="crud, jwt, docker, rest" />
+        </label>
+      </div>
+
+      <h3 class="full" style="margin:10px 0 0">🔗 Evidencias / Enlaces</h3>
+      <label>Repositorio GitHub <input id="projRepo" placeholder="https://github.com/usuario/proyecto"/></label>
+      <label>Project Board <input id="projBoard" placeholder="Trello/Jira/GitHub Projects"/></label>
+      <label>CI/CD (página o badge) <input id="projCI" placeholder="GitHub Actions / Pipeline"/></label>
+      <label>Deploy Frontend <input id="projFront" placeholder="https://vercel.app/... o Netlify"/></label>
+      <label>Deploy Backend <input id="projBack" placeholder="https://api.tuapp.com o Cloud Run"/></label>
+      <label>DB/Consola Admin <input id="projDBLink" placeholder="RDS, Cloud SQL, Atlas, Adminer"/></label>
+
+      <label class="full">Notas
+        <textarea id="projNotes" placeholder="Alcance, endpoints, variables de entorno, pendientes, etc."></textarea>
+      </label>
+
+      <div class="full" style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;border-top:1px solid #1e2542;padding-top:10px">
+        <button class="btn danger" id="btnDelete" type="button">Eliminar</button>
+        <button class="btn" value="cancel">Cancelar</button>
+        <button class="btn success" id="btnSave" value="default">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="cardTpl">
+    <article class="card" data-id="">
+      <header>
+        <div>
+          <div class="title"></div>
+          <div class="chips"></div>
+        </div>
+        <div class="status todo">Por empezar</div>
+      </header>
+      <div class="small">Stack: <span class="stack"></span> · DB: <span class="db"></span> · Cloud: <span class="cloud"></span></div>
+      <div class="progress" title="Progreso">
+        <span></span>
+      </div>
+      <details>
+        <summary>Checklist Scrum/DevOps/Cloud</summary>
+        <div class="checklist"></div>
+      </details>
+      <div class="links"></div>
+      <div class="small">Última actualización: <span class="updatedAt"></span></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button class="btn" data-act="edit">✏️ Editar</button>
+        <button class="btn" data-act="readme">📄 Generar README</button>
+        <button class="btn" data-act="json">🗂️ Exportar Proyecto</button>
+        <button class="btn warn right" data-act="reset">↺ Reiniciar checklist</button>
+      </div>
+    </article>
+  </template>
+
+  <script>
+  // ======= Utilidades de almacenamiento =======
+  const STORE_KEY = 'evidenceDashboard_v1';
+  const GL_KEY = 'evidenceDashboard_globals_v1';
+
+  const DEFAULT_CHECKS = [
+    {k:'plan_obj',t:'Definir objetivo del proyecto y necesidades del stakeholder'},
+    {k:'pb_epics',t:'Crear Product Backlog con Épicas, Historias y criterios de aceptación'},
+    {k:'scrum_roles',t:'Asignar roles: Product Owner, Scrum Master, Dev Team (simulado)'},
+    {k:'sprint_planning',t:'Simular Sprint Planning y crear Sprint Backlog'},
+    {k:'daily',t:'Registrar Daily Standups (notas breves por día)'},
+    {k:'review',t:'Realizar Sprint Review/Demo del incremento'},
+    {k:'retro',t:'Documentar Retrospective con mejoras'},
+    {k:'arch',t:'Diseño técnico: arquitectura, diagramas, DB'},
+    {k:'repo',t:'Crear repo y branches: main, develop, feature/*'},
+    {k:'crud',t:'Implementar CRUD backend'},
+    {k:'db',t:'Conectar a base de datos (MySQL/PostgreSQL/MongoDB)'},
+    {k:'frontend',t:'Interfaz frontend conectada a API'},
+    {k:'tests',t:'Tests unitarios/básicos'},
+    {k:'ci',t:'Configurar CI en GitHub Actions'},
+    {k:'cd',t:'Configurar CD (deploy automático)'},
+    {k:'docker',t:'Dockerizar (si aplica)'},
+    {k:'cloud',t:'Desplegar en capa gratuita (AWS/GCP/Azure/Vercel/Netlify)'},
+    {k:'readme',t:'README profesional con capturas y enlaces'},
+  ];
+
+  function loadData(){
+    const raw = localStorage.getItem(STORE_KEY);
+    return raw ? JSON.parse(raw) : { projects: [] };
+  }
+  function saveData(data){
+    localStorage.setItem(STORE_KEY, JSON.stringify(data));
+  }
+  function loadGlobals(){
+    const raw = localStorage.getItem(GL_KEY);
+    return raw ? JSON.parse(raw) : {};
+  }
+  function saveGlobals(gl){
+    localStorage.setItem(GL_KEY, JSON.stringify(gl));
+  }
+
+  // ======= Estado =======
+  let state = loadData();
+  let globals = loadGlobals();
+
+  // ======= UI refs =======
+  const cardsEl = document.getElementById('cards');
+  const modal = document.getElementById('modal');
+  const form = document.getElementById('projectForm');
+  const btnAdd = document.getElementById('btnAdd');
+  const btnExport = document.getElementById('btnExport');
+  const btnPrint = document.getElementById('btnPrint');
+  const fileImport = document.getElementById('fileImport');
+  const search = document.getElementById('search');
+  const filterStatus = document.getElementById('filterStatus');
+
+  // Globals inputs
+  const glIds = ['glGithub','glTrello','glGHProjects','glJira','glZenhub','glAtlas'];
+  const glInputs = Object.fromEntries(glIds.map(id=>[id, document.getElementById(id)]));
+
+  function hydrateGlobals(){
+    glIds.forEach(id=>{ glInputs[id].value = globals[id] || ''; glInputs[id].addEventListener('input', e=>{ globals[id]=e.target.value; saveGlobals(globals); }); });
+  }
+
+  // ======= Render de tarjetas =======
+  function computeProgress(checks){
+    const total = checks.length; const done = checks.filter(c=>c.done).length; const pct = total? Math.round(done*100/total):0; return {total,done,pct};
+  }
+  function statusFromPct(p){ if(p>=95) return 'done'; if(p>0) return 'wip'; return 'todo'; }
+
+  function linkTag(url, label){ if(!url) return ''; return `<a href="${url}" target="_blank" rel="noreferrer">${label}</a>`; }
+
+  function render(){
+    const q = (search.value||'').toLowerCase();
+    const f = filterStatus.value;
+
+    cardsEl.innerHTML='';
+    const frag = document.createDocumentFragment();
+
+    const projects = state.projects
+      .filter(p=> !q || [p.name,p.stack,p.db,p.cloud,(p.tags||'')].join(' ').toLowerCase().includes(q))
+      .map(p=> ({...p, _prog: computeProgress(p.checks||[]) }))
+      .filter(p=> !f || statusFromPct(p._prog.pct)===f);
+
+    if(projects.length===0){
+      const empty = document.createElement('div');
+      empty.className='muted';
+      empty.textContent='No hay proyectos aún. Crea uno con “Nuevo Proyecto”.';
+      cardsEl.appendChild(empty);
+      return;
+    }
+
+    for(const p of projects){
+      const tpl = document.getElementById('cardTpl');
+      const node = tpl.content.firstElementChild.cloneNode(true);
+      node.dataset.id = p.id;
+      node.querySelector('.title').textContent = p.name;
+      node.querySelector('.stack').textContent = p.stack;
+      node.querySelector('.db').textContent = p.db;
+      node.querySelector('.cloud').textContent = p.cloud;
+      const chipsEl = node.querySelector('.chips');
+      (p.tags||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(tag=>{
+        const span = document.createElement('span'); span.className='chip'; span.textContent=tag; chipsEl.appendChild(span);
+      });
+      const prog = p._prog; const bar = node.querySelector('.progress>span'); bar.style.width = prog.pct+'%';
+      const statusEl = node.querySelector('.status');
+      statusEl.classList.remove('todo','wip','done');
+      const st = statusFromPct(prog.pct); statusEl.classList.add(st);
+      statusEl.textContent = st==='done'?'Completado':(st==='wip'?'En progreso':'Por empezar');
+
+      // Links
+      const linksEl = node.querySelector('.links');
+      linksEl.innerHTML = [
+        linkTag(p.repo,'Repo'),
+        linkTag(p.board,'Board'),
+        linkTag(p.ci,'CI/CD'),
+        linkTag(p.front,'Frontend'),
+        linkTag(p.back,'Backend'),
+        linkTag(p.dbAdmin,'DB/Admin')
+      ].filter(Boolean).join('');
+
+      node.querySelector('.updatedAt').textContent = p.updatedAt ? new Date(p.updatedAt).toLocaleString() : '—';
+
+      // Checklist
+      const list = node.querySelector('.checklist');
+      (p.checks||[]).forEach((c,idx)=>{
+        const row = document.createElement('label'); row.className='check';
+        row.innerHTML = `<input type="checkbox" ${c.done?'checked':''}/> <div>${c.t}</div>`;
+        row.querySelector('input').addEventListener('change', (e)=>{
+          c.done = e.target.checked; p.updatedAt = Date.now(); saveData(state); render();
+        });
+        list.appendChild(row);
+      });
+
+      // Actions
+      node.addEventListener('click', (e)=>{
+        const act = e.target?.dataset?.act;
+        if(!act) return;
+        if(act==='edit') openEdit(p.id);
+        if(act==='reset') { if(confirm('¿Reiniciar checklist de este proyecto?')){ p.checks.forEach(x=>x.done=false); p.updatedAt=Date.now(); saveData(state); render(); } }
+        if(act==='json') exportSingle(p);
+        if(act==='readme') generateReadme(p);
+      });
+
+      frag.appendChild(node);
+    }
+
+    cardsEl.appendChild(frag);
+  }
+
+  // ======= CRUD Proyectos =======
+  function openNew(){
+    form.reset();
+    document.getElementById('projId').value='';
+    document.getElementById('btnDelete').style.display='none';
+    modal.showModal();
+  }
+  function openEdit(id){
+    const p = state.projects.find(x=>x.id===id);
+    if(!p) return;
+    document.getElementById('projId').value=p.id;
+    document.getElementById('projName').value=p.name;
+    document.getElementById('projStack').value=p.stack;
+    document.getElementById('projDB').value=p.db;
+    document.getElementById('projCloud').value=p.cloud;
+    document.getElementById('projTags').value=p.tags||'';
+    document.getElementById('projRepo').value=p.repo||'';
+    document.getElementById('projBoard').value=p.board||'';
+    document.getElementById('projCI').value=p.ci||'';
+    document.getElementById('projFront').value=p.front||'';
+    document.getElementById('projBack').value=p.back||'';
+    document.getElementById('projDBLink').value=p.dbAdmin||'';
+    document.getElementById('projNotes').value=p.notes||'';
+    document.getElementById('btnDelete').style.display='inline-flex';
+    modal.showModal();
+  }
+
+  function fromForm(){
+    const id = document.getElementById('projId').value || crypto.randomUUID();
+    const data = {
+      id,
+      name: document.getElementById('projName').value.trim(),
+      stack: document.getElementById('projStack').value,
+      db: document.getElementById('projDB').value,
+      cloud: document.getElementById('projCloud').value,
+      tags: document.getElementById('projTags').value.trim(),
+      repo: document.getElementById('projRepo').value.trim(),
+      board: document.getElementById('projBoard').value.trim(),
+      ci: document.getElementById('projCI').value.trim(),
+      front: document.getElementById('projFront').value.trim(),
+      back: document.getElementById('projBack').value.trim(),
+      dbAdmin: document.getElementById('projDBLink').value.trim(),
+      notes: document.getElementById('projNotes').value.trim(),
+      checks: [],
+      updatedAt: Date.now(),
+    };
+    // Mantener checklist si ya existe
+    const existing = state.projects.find(x=>x.id===id);
+    data.checks = existing?.checks?.length ? existing.checks : DEFAULT_CHECKS.map(x=>({k:x.k,t:x.t,done:false}));
+    return data;
+  }
+
+  function upsertProject(){
+    const p = fromForm();
+    const i = state.projects.findIndex(x=>x.id===p.id);
+    if(i>=0) state.projects[i]=p; else state.projects.push(p);
+    saveData(state); render(); modal.close();
+  }
+
+  function deleteProject(){
+    const id = document.getElementById('projId').value;
+    if(!id) return;
+    if(confirm('¿Eliminar proyecto y su checklist?')){
+      state.projects = state.projects.filter(x=>x.id!==id);
+      saveData(state); render(); modal.close();
+    }
+  }
+
+  // ======= Export/Import =======
+  function download(filename, text){
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:'application/json'})); a.download=filename; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+  }
+  function exportAll(){
+    download('evidencias_dashboard.json', JSON.stringify({globals, state}, null, 2));
+  }
+  function exportSingle(p){
+    download(`proyecto_${slugify(p.name)}.json`, JSON.stringify(p,null,2));
+  }
+  function importAll(file){
+    const reader = new FileReader();
+    reader.onload = () => {
+      try{
+        const data = JSON.parse(reader.result);
+        if(data.globals) { globals = data.globals; saveGlobals(globals); hydrateGlobals(); }
+        if(data.state) { state = data.state; saveData(state); render(); }
+        else if(Array.isArray(data.projects)) { state={projects:data.projects}; saveData(state); render(); }
+        else if(data.id && data.name){ // single project
+          state.projects.push(data); saveData(state); render();
+        }
+        alert('Importación completada');
+      }catch(err){ alert('Archivo inválido: '+err.message); }
+    };
+    reader.readAsText(file);
+  }
+
+  // ======= README Generator =======
+  function slugify(s){return s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');}
+  function mdLink(label,url){ return url?`- **${label}:** ${url}\n`:''; }
+  function generateReadme(p){
+    const {pct,done,total} = computeProgress(p.checks);
+    const checklist = p.checks.map(c=>`- [${c.done?'x':' '}] ${c.t}`).join('\n');
+    const md = `# ${p.name}\n\n`+
+`**Stack:** ${p.stack} · **DB:** ${p.db} · **Cloud:** ${p.cloud}\\\n`+
+`**Etiquetas:** ${p.tags||'-'}\\\n`+
+`**Progreso:** ${pct}% (${done}/${total})\\\n`+
+`**Última actualización:** ${p.updatedAt?new Date(p.updatedAt).toISOString():''}\n\n`+
+`## Enlaces\n`+
+`${mdLink('Repositorio',p.repo)}`+
+`${mdLink('Project Board',p.board)}`+
+`${mdLink('CI/CD',p.ci)}`+
+`${mdLink('Deploy Frontend',p.front)}`+
+`${mdLink('Deploy Backend',p.back)}`+
+`${mdLink('DB/Admin',p.dbAdmin)}\n`+
+`## Notas\n${p.notes||'_Sin notas_'}\n\n`+
+`## Checklist (Scrum/DevOps/Cloud)\n${checklist}\n`;
+
+    const fileName = `README_${slugify(p.name)}.md`;
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([md],{type:'text/markdown'})); a.download=fileName; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+  }
+
+  // ======= Eventos =======
+  btnAdd.addEventListener('click', openNew);
+  btnExport.addEventListener('click', exportAll);
+  btnPrint.addEventListener('click', ()=>window.print());
+  fileImport.addEventListener('change', e=>{ if(e.target.files?.[0]) importAll(e.target.files[0]); e.target.value=''; });
+  form.addEventListener('submit', (e)=>{ e.preventDefault(); upsertProject(); });
+  document.getElementById('btnDelete').addEventListener('click', deleteProject);
+  document.getElementById('btnSave').addEventListener('click', (e)=>{ e.preventDefault(); upsertProject(); });
+  search.addEventListener('input', render);
+  filterStatus.addEventListener('change', render);
+
+  // Inicializar
+  hydrateGlobals();
+  render();
+
+  // Demo inicial si no hay proyectos
+  if(state.projects.length===0){
+    state.projects.push({
+      id: crypto.randomUUID(),
+      name: 'CRUD Empleados · Java + MySQL',
+      stack: 'Java', db:'MySQL', cloud:'AWS Free Tier', tags:'crud, jdbc, docker',
+      repo:'', board:'', ci:'', front:'', back:'', dbAdmin:'', notes:'Sprint 1: backend + DB. Sprint 2: frontend + CI/CD.',
+      checks: DEFAULT_CHECKS.map(x=>({k:x.k,t:x.t,done:false})),
+      updatedAt: Date.now()
+    });
+    saveData(state); render();
+  }
+  </script>
+</body>
+</html>
